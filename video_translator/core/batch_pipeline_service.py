@@ -22,6 +22,10 @@ class BatchApiKeysExhaustedError(BatchPipelineError):
     """Raised when every supplied Gemini key has exhausted its retry allowance."""
 
 
+class BatchModelsExhaustedError(BatchPipelineError):
+    """Raised when every configured Gemini model and API key has been exhausted."""
+
+
 class BatchPipelineCancelledError(BatchPipelineError):
     """Raised when the user cancels a batch run."""
 
@@ -75,6 +79,8 @@ class BatchPipelineService:
         results: list[dict[str, Any]] = []
         active_key_index = 0
         total_urls = len(clean_urls)
+        model_chain = self._model_fallback_chain(gemini_model)
+        active_model_index = 0
 
         for url_index, url in enumerate(clean_urls):
             self._check_cancel(cancel_event)
@@ -84,10 +90,12 @@ class BatchPipelineService:
             while True:
                 self._check_cancel(cancel_event)
                 key_label = f"{active_key_index + 1}/{len(clean_keys)}"
+                model = model_chain[active_model_index]
                 attempt_label = failures_with_key + 1
                 self._log(
                     f"[BATCH {url_index + 1}/{total_urls}] Bắt đầu URL: {url} "
-                    f"(Gemini key {key_label}, lần thử {attempt_label}/{failures_per_key})."
+                    f"(model {model}, Gemini key {key_label}, "
+                    f"lần thử {attempt_label}/{failures_per_key})."
                 )
                 try:
                     pipeline = self.pipeline_factory(
@@ -100,7 +108,7 @@ class BatchPipelineService:
                         whisper_model=whisper_model,
                         source_language=source_language,
                         gemini_api_key=clean_keys[active_key_index],
-                        gemini_model=gemini_model,
+                        gemini_model=model,
                         translation_batch_size=translation_batch_size,
                         voice_id=voice_id,
                         voice_speed=voice_speed,
@@ -124,27 +132,37 @@ class BatchPipelineService:
                 except Exception as exc:
                     self._check_cancel(cancel_event)
                     failures_with_key += 1
+                    safe_error = self._redact_secrets(str(exc), clean_keys)
                     if failures_with_key >= failures_per_key:
-                        if active_key_index + 1 >= len(clean_keys):
-                            safe_error = self._redact_secrets(str(exc), clean_keys)
+                        if active_key_index + 1 < len(clean_keys):
+                            active_key_index += 1
+                            failures_with_key = 0
+                            self._log(
+                                f"[BATCH] Model {model} lỗi {failures_per_key} lần với key hiện tại. "
+                                f"Chuyển sang Gemini key {active_key_index + 1}/{len(clean_keys)}."
+                            )
+                        elif active_model_index + 1 < len(model_chain):
+                            previous_model = model
+                            active_model_index += 1
+                            active_key_index = 0
+                            failures_with_key = 0
+                            next_model = model_chain[active_model_index]
+                            self._log(
+                                f"[BATCH] Đã thử hết {len(clean_keys)} key với {previous_model}. "
+                                f"Tự động hạ model xuống {next_model}; tiếp tục từ checkpoint."
+                            )
+                        else:
                             message = (
-                                f"Hết Gemini API key sau {failures_per_key} lần lỗi "
-                                f"với URL: {url}. Lỗi cuối: {safe_error}"
+                                f"Đã thử hết model Gemini ({', '.join(model_chain)}) "
+                                f"và toàn bộ {len(clean_keys)} API key cho URL: {url}. "
+                                f"Lỗi cuối: {safe_error}"
                             )
                             self._log("[BATCH DỪNG] " + message)
-                            raise BatchApiKeysExhaustedError(message) from exc
-                        active_key_index += 1
-                        failures_with_key = 0
-                        self._log(
-                            f"[BATCH] Key hiện tại đã lỗi {failures_per_key} lần. "
-                            f"Chuyển sang Gemini key {active_key_index + 1}/{len(clean_keys)}; "
-                            "project sẽ tiếp tục từ checkpoint."
-                        )
+                            raise BatchModelsExhaustedError(message) from exc
                     else:
-                        safe_error = self._redact_secrets(str(exc), clean_keys)
                         self._log(
-                            f"[BATCH] Lỗi lần {failures_with_key}/{failures_per_key}: "
-                            f"{safe_error}"
+                            f"[BATCH] Model {model}, lỗi lần "
+                            f"{failures_with_key}/{failures_per_key}: {safe_error}"
                         )
 
                     self._log(
@@ -159,6 +177,21 @@ class BatchPipelineService:
             f"[BATCH HOÀN TẤT] Đã xử lý thành công {len(results)}/{total_urls} video."
         )
         return results
+
+    @staticmethod
+    def _model_fallback_chain(requested_model: str) -> list[str]:
+        """Start at the selected model and fall back through supported Flash models."""
+        fallback_order = [
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+        ]
+        selected = (requested_model or "gemini-3.8-flash").strip()
+        if selected not in fallback_order:
+            return [selected]
+        return fallback_order[fallback_order.index(selected):]
 
     def _url_progress(
         self,
