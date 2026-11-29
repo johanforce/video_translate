@@ -382,7 +382,6 @@ class MainWindow(QMainWindow):
         self.gemini_model_combo = QComboBox()
         for label, value in (
             ("Gemini 3.8 Flash — ưu tiên cao nhất", "gemini-3.8-flash"),
-            ("Gemini 3.7 Flash", "gemini-3.7-flash"),
             ("Gemini 3.6 Flash", "gemini-3.6-flash"),
             ("Gemini 3.5 Flash", "gemini-3.5-flash"),
             ("Gemini 3.5 Flash-Lite — dự phòng", "gemini-3.5-flash-lite"),
