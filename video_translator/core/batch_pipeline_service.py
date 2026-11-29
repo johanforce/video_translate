@@ -183,9 +183,7 @@ class BatchPipelineService:
         """Start at the selected model and fall back through supported Flash models."""
         fallback_order = [
             "gemini-3.8-flash",
-            "gemini-3.7-flash",
             "gemini-3.6-flash",
-            "gemini-3.5-flash",
             "gemini-3.5-flash-lite",
         ]
         selected = (requested_model or "gemini-3.8-flash").strip()
