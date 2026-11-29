@@ -381,12 +381,11 @@ class MainWindow(QMainWindow):
 
         self.gemini_model_combo = QComboBox()
         for label, value in (
-            ("Gemini 3.8 Flash — khuyến nghị", "gemini-3.8-flash"),
+            ("Gemini 3.8 Flash — ưu tiên cao nhất", "gemini-3.8-flash"),
+            ("Gemini 3.7 Flash", "gemini-3.7-flash"),
             ("Gemini 3.6 Flash", "gemini-3.6-flash"),
             ("Gemini 3.5 Flash", "gemini-3.5-flash"),
-            ("Gemini 3.5 Flash-Lite", "gemini-3.5-flash-lite"),
-            ("Gemini 2.5 Flash", "gemini-2.5-flash"),
-            ("Gemini 2.5 Pro", "gemini-2.5-pro"),
+            ("Gemini 3.5 Flash-Lite — dự phòng", "gemini-3.5-flash-lite"),
         ):
             self.gemini_model_combo.addItem(label, value)
         selected_index = self.gemini_model_combo.findData(self.settings.gemini_model)
@@ -1041,7 +1040,7 @@ class MainWindow(QMainWindow):
             "Xác nhận chạy hàng loạt",
             f"Sẽ xử lý {len(normalized_urls)} video theo thứ tự bằng "
             f"{len(api_keys)} Gemini API key.\n\n"
-            "Khi lỗi: chờ 10 giây rồi retry; sau 5 lần lỗi với một key sẽ chuyển key. "
+            "Ưu tiên Gemini 3.8 Flash; sau 5 lần lỗi/key sẽ đổi key, hết key sẽ tự hạ model 3.7 → 3.6 → 3.5 Flash → 3.5 Flash-Lite. "
             "Nếu hết key, toàn bộ hàng đợi sẽ dừng.\n\n"
             "API key chỉ được giữ trong bộ nhớ của phiên chạy. Bắt đầu?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
