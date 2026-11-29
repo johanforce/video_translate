@@ -18,6 +18,7 @@ class FakePipeline:
     def run(self, **kwargs):
         self.factory.run_arguments.append(kwargs)
         self.factory.calls.append(kwargs["gemini_api_key"])
+        self.factory.models.append(kwargs["gemini_model"])
         if self.factory.errors:
             error = self.factory.errors.pop(0)
             raise RuntimeError(error)
@@ -28,6 +29,7 @@ class FakeFactory:
     def __init__(self, errors=None):
         self.errors = list(errors or [])
         self.calls = []
+        self.models = []
         self.run_arguments = []
 
     def __call__(self, **kwargs):
@@ -83,6 +85,22 @@ class BatchPipelineServiceTests(unittest.TestCase):
             ["key-one"] * 5 + ["key-two"],
         )
         self.assertEqual(len(results), 1)
+
+
+    def test_falls_back_to_lower_model_after_all_keys_fail(self):
+        factory = FakeFactory(["failure"] * 5)
+
+        results = self._run(factory, keys=["key-one"])
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(factory.models, ["gemini-3.8-flash"] * 5 + ["gemini-3.6-flash"])
+        self.assertEqual(factory.calls, ["key-one"] * 6)
+
+    def test_model_fallback_chain_starts_at_selected_model(self):
+        self.assertEqual(
+            BatchPipelineService._model_fallback_chain("gemini-3.6-flash"),
+            ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
+        )
 
     def test_stops_entire_queue_when_all_keys_are_exhausted(self):
         factory = FakeFactory(["failure"] * 10)

@@ -12,7 +12,7 @@ class AppSettings:
     output_dir: Path
     max_height: int = 1080
     allow_playlists: bool = False
-    gemini_model: str = "gemini-3.6-flash"
+    gemini_model: str = "gemini-3.8-flash"
     vieneu_voice: str = "Hải Đăng"
 
     @classmethod
@@ -25,6 +25,6 @@ class AppSettings:
         )
         return cls(
             output_dir=output_dir,
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip(),
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
             vieneu_voice=os.getenv("VIENEU_DEFAULT_VOICE", "Hải Đăng").strip(),
         )
