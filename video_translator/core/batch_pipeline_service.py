@@ -22,7 +22,7 @@ class BatchApiKeysExhaustedError(BatchPipelineError):
     """Raised when every supplied Gemini key has exhausted its retry allowance."""
 
 
-class BatchModelsExhaustedError(BatchPipelineError):
+class BatchModelsExhaustedError(BatchApiKeysExhaustedError):
     """Raised when every configured Gemini model and API key has been exhausted."""
 
 
