@@ -1039,7 +1039,7 @@ class MainWindow(QMainWindow):
             "Xác nhận chạy hàng loạt",
             f"Sẽ xử lý {len(normalized_urls)} video theo thứ tự bằng "
             f"{len(api_keys)} Gemini API key.\n\n"
-            "Ưu tiên Gemini 3.8 Flash; sau 5 lần lỗi/key sẽ đổi key, hết key sẽ tự hạ model 3.7 → 3.6 → 3.5 Flash → 3.5 Flash-Lite. "
+            "Ưu tiên Gemini 3.8 Flash; sau 5 lần lỗi/key sẽ đổi key, hết key sẽ tự hạ model 3.6 → 3.5 Flash-Lite. "
             "Nếu hết key, toàn bộ hàng đợi sẽ dừng.\n\n"
             "API key chỉ được giữ trong bộ nhớ của phiên chạy. Bắt đầu?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
