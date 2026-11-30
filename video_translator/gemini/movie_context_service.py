@@ -58,6 +58,8 @@ _PROFILE_DEFAULTS: dict[str, Any] = {
 class MovieContextService:
     """Analyze transcript chapters and checkpoint a reusable character/context profile."""
 
+    LOCALIZATION_PROFILE_VERSION = 2
+
     def __init__(
         self,
         api_key: str,
@@ -109,6 +111,16 @@ class MovieContextService:
             else:
                 state = self._new_state(fingerprint)
         else:
+            state = self._new_state(fingerprint)
+
+        saved_profile_version = int(
+            state.get("localization_profile_version", 0) or 0
+        )
+        if saved_profile_version != self.LOCALIZATION_PROFILE_VERSION:
+            self._log(
+                "Context Profile cũ chưa có bộ quy tắc localization mới; "
+                "đang phân tích lại toàn bộ transcript để tránh giữ các kết luận dịch thuật cũ."
+            )
             state = self._new_state(fingerprint)
 
         system_prompt = load_prompt("system_prompt.txt")
@@ -348,6 +360,7 @@ class MovieContextService:
             state.update(
                 {
                     "schema_version": 1,
+                    "localization_profile_version": self.LOCALIZATION_PROFILE_VERSION,
                     "transcript_fingerprint": fingerprint,
                     "source_transcript": str(paths.transcript_json),
                     "model": self.model,
@@ -401,6 +414,7 @@ class MovieContextService:
         state.update(
             {
                 "config_signature": config_signature,
+                "localization_profile_version": self.LOCALIZATION_PROFILE_VERSION,
                 "model": self.model,
                 "batch_segments": batch_size,
                 "processed_segments": len(segments),
@@ -524,6 +538,7 @@ class MovieContextService:
     def _new_state(fingerprint: str) -> dict[str, Any]:
         return {
             "schema_version": 1,
+            "localization_profile_version": MovieContextService.LOCALIZATION_PROFILE_VERSION,
             "transcript_fingerprint": fingerprint,
             "processed_segments": 0,
             "total_segments": 0,
