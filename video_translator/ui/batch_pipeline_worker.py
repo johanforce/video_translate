@@ -28,7 +28,6 @@ class BatchPipelineWorker(QThread):
         output_dir: Path,
         whisper_model: str,
         source_language: str | None,
-        gemini_model: str,
         translation_batch_size: int,
         voice_id: str,
         voice_speed: float,
@@ -42,7 +41,6 @@ class BatchPipelineWorker(QThread):
             "output_dir": output_dir,
             "whisper_model": whisper_model,
             "source_language": source_language,
-            "gemini_model": gemini_model,
             "translation_batch_size": translation_batch_size,
             "voice_id": voice_id,
             "voice_speed": voice_speed,
@@ -63,7 +61,7 @@ class BatchPipelineWorker(QThread):
             results = service.run(
                 **self.arguments,
                 retry_delay_seconds=10.0,
-                failures_per_key=5,
+                retries_per_key=3,
                 cancel_event=self._cancel_event,
             )
             normalized = [
