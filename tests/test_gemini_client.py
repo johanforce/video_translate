@@ -39,6 +39,18 @@ class GeminiClientTests(unittest.TestCase):
 
         self.assertEqual(models.calls, 1)
 
+    def test_http_429_text_is_detected_for_key_rotation(self) -> None:
+        self.assertTrue(
+            GeminiJsonClient._is_rate_limited(
+                RuntimeError("Google API returned HTTP 429 RESOURCE_EXHAUSTED")
+            )
+        )
+        self.assertFalse(
+            GeminiJsonClient._is_rate_limited(
+                RuntimeError("Google API returned HTTP 503 SERVICE_UNAVAILABLE")
+            )
+        )
+
     def test_parse_plain_json(self) -> None:
         self.assertEqual(GeminiJsonClient._parse_json('{"segments": []}'), {"segments": []})
 
