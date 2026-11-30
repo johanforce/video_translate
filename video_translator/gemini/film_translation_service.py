@@ -40,11 +40,12 @@ class FilmTranslationService:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-3.6-flash",
+        model: str = "gemini-3.5-flash-lite",
         progress_callback: ProgressCallback | None = None,
         log_callback: LogCallback | None = None,
+        max_attempts: int = 4,
     ) -> None:
-        self.client = GeminiJsonClient(api_key, model)
+        self.client = GeminiJsonClient(api_key, model, max_attempts=max_attempts)
         self.progress_callback = progress_callback
         self.log_callback = log_callback
         self.model = model
@@ -71,7 +72,10 @@ class FilmTranslationService:
             raise FilmTranslationError(
                 "Context Profile chưa phân tích toàn bộ transcript; hãy hoàn tất bước phân tích phim trước."
             )
-        translation_context = compact_context_profile(context)
+        translation_context = compact_context_profile(
+            context,
+            include_uncertainties=True,
+        )
         source_segments = transcript.get("segments")
         if not isinstance(source_segments, list) or not source_segments:
             raise FilmTranslationError("Transcript không có segments để dịch.")
