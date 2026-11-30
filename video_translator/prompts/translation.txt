@@ -1,6 +1,6 @@
-TASK: TRANSLATE THE CURRENT FILM DIALOGUE BATCH INTO NATURAL VIETNAMESE
+TASK: TRANSLATE THE CURRENT FILM DIALOGUE BATCH INTO NATURAL, ACCURATE VIETNAMESE DUBBING
 
-FILM CONTEXT (compact reference):
+FILM LOCALIZATION BIBLE (authoritative reference; includes unresolved ambiguities):
 {{CONTEXT_PROFILE_JSON}}
 
 PREVIOUS DIALOGUE (context only):
@@ -12,16 +12,23 @@ NEXT DIALOGUE (context only):
 CURRENT SOURCE SEGMENTS:
 {{SEGMENTS_JSON}}
 
-Translate every current segment faithfully for spoken Vietnamese dubbing.
-- Preserve meaning, names, titles, numbers, relationships, humor, subtext, and character voice.
-- Use context to choose natural and consistent Vietnamese pronouns and terminology.
-- Keep lines concise and speakable without deleting meaning.
-- Preserve meaningful reactions, repetitions, interruptions, and incomplete sentences.
-- If source text is explicitly empty or unintelligible, use an empty translation; never guess.
-- Never translate previous/next context. Return each current ID exactly once.
-- Source speaker IDs and timestamps are authoritative; do not return them.
+TRANSLATION PRIORITIES
+1. Understand the scene and speaker/listener before choosing Vietnamese words. Use scene_notes, character speaker_ids, relationships and addressing_rules. If a speaker talks to someone different, reassess pronouns.
+2. Preserve exact intent, plot information, negation, cause/effect, names, numbers, titles, relationships and time references. Never add an explanation that was not spoken.
+3. Translate meaning in context, not source-language word order. Treat idioms, phrasal verbs, slang, sarcasm, irony, jokes, metaphors, profanity and cultural references according to translation_traps. Avoid absurd literal translations.
+4. Keep each character's voice distinct: register and age only as supported, formality, sentence rhythm, confidence, humor and emotional state. Avoid random modern slang, internet expressions or regional dialect.
+5. Use consistent Vietnamese pronouns and honorifics. Follow speaker -> listener rules; do not guess gender or intimacy. When uncertain, use natural neutral phrasing or preserve ambiguity.
+6. Write concise, idiomatic spoken Vietnamese that an actor can perform naturally. Avoid stiff word-for-word translations, unnatural Sino-Vietnamese vocabulary, redundant filler and overlong lines. Do not remove meaningful information just to shorten a line.
+7. Preserve meaningful repetitions, interruptions, hesitation, incomplete thoughts, reactions and subtext. Do not turn a question into a statement or soften/intensify a character without evidence.
+8. For ASR uncertainties, consult uncertainties in the profile. Do not silently invent a corrected source line. Choose the safest interpretation; if genuinely unintelligible, return an empty translation.
+9. Names normally remain names. Use canonical Vietnamese terminology and spelling from the profile; do not translate proper names as ordinary nouns.
+10. Translate ONLY current segments. Previous/next dialogue is context, never output.
 
-OUTPUT COMPACTLY. Use pairs [id, translated_text]. Do not return objects or repeat default metadata.
+OUTPUT
+- Return every current segment ID exactly once and in source order.
+- Source IDs, speaker IDs and timestamps are authoritative. Do not return or alter them.
+- Use pairs [id, translated_text]. Do not return objects or repeat default metadata.
+- Include a performance row only when emotion or delivery is meaningfully non-neutral.
 {
   "segments": [
     [1, "Bản dịch tiếng Việt"]
@@ -31,7 +38,7 @@ OUTPUT COMPACTLY. Use pairs [id, translated_text]. Do not return objects or repe
   ]
 }
 
-Only include a performance row when emotion or delivery is not neutral/normal. Values:
 emotion = neutral, happy, sad, angry, fearful, surprised, sarcastic, humorous, romantic, disgusted, curious, reassuring, threatening, uncertain.
 delivery = normal, shouting, whispering, crying, laughing, breathless, trembling, singing, robotic, soft, emphatic.
+
 Omit "performance" when all segments are neutral/normal. Return valid JSON only, with no other keys.
