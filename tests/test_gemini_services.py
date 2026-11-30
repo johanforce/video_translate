@@ -807,13 +807,14 @@ class GeminiServiceTests(unittest.TestCase):
             self.assertEqual(completed["pending_batches"], {})
 
 
-    def test_context_compactor_drops_evidence_and_uncertainty_metadata_for_translation(self) -> None:
+    def test_context_compactor_drops_evidence_but_keeps_localization_guidance(self) -> None:
         compact = compact_context_profile(
             {
                 "film_profile": {"genre": "Historical", "continuity_facts": ["Fact"]},
                 "characters": [{
                     "character_id": "char_1",
                     "name": "Qin",
+                    "speaker_ids": ["speaker_1"],
                     "evidence_segment_ids": [1, 2, 3],
                     "confidence": "high",
                     "speech_style": "Formal",
@@ -824,13 +825,23 @@ class GeminiServiceTests(unittest.TestCase):
                     "evidence_segment_ids": [4],
                     "confidence": "medium",
                 }],
-                "uncertainties": ["Unclear identity"],
-            }
+                "scene_notes": [{"segment_range": [1, 10], "translation_relevance": "The speaker is threatening."}],
+                "translation_traps": [{
+                    "source_expression": "Don't push it",
+                    "meaning_in_scene": "Stop testing my patience",
+                    "recommended_vietnamese_strategy": "Đừng có được đằng chân lân đằng đầu",
+                }],
+                "uncertainties": [{"segment_ids": [5], "safest_translation_approach": "Preserve ambiguity"}],
+            },
+            include_uncertainties=True,
         )
         self.assertEqual(compact["characters"][0]["character_id"], "char_1")
+        self.assertEqual(compact["characters"][0]["speaker_ids"], ["speaker_1"])
         self.assertNotIn("evidence_segment_ids", compact["characters"][0])
         self.assertNotIn("confidence", compact["characters"][0])
-        self.assertNotIn("uncertainties", compact)
+        self.assertIn("translation_traps", compact)
+        self.assertIn("scene_notes", compact)
+        self.assertIn("uncertainties", compact)
 
     def test_compact_translation_rows_restore_defaults_and_sparse_performance(self) -> None:
         source = [
