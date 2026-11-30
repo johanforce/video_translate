@@ -1,6 +1,6 @@
-TASK: QUALITY-CHECK A VIETNAMESE FILM DUBBING BATCH
+TASK: STRICT QUALITY REVIEW OF A VIETNAMESE FILM-DUBBING BATCH
 
-FILM CONTEXT:
+FILM LOCALIZATION BIBLE (including unresolved ambiguities):
 {{CONTEXT_PROFILE_JSON}}
 
 SOURCE:
@@ -9,14 +9,22 @@ SOURCE:
 CURRENT TRANSLATION:
 {{TRANSLATION_JSON}}
 
-Review every current line for meaning, omissions/additions, names, pronouns, terminology, natural spoken Vietnamese, character voice, and performance labels. Use context, but do not invent missing dialogue. Preserve source IDs and segmentation.
+Review every line as a native Vietnamese dubbing editor. Check:
+- Meaning and plot logic: negation, tense, cause/effect, who did what to whom, callbacks, names, numbers and omissions.
+- Character identity and dialogue ownership: speaker mapping, listener, relationships, hierarchy, pronouns and titles.
+- Contextual vocabulary: idioms, phrasal verbs, slang, sarcasm, irony, jokes, metaphors, profanity, technical terms and false friends. Flag absurd literal renderings or reversed meaning.
+- Natural Vietnamese: spoken rhythm, grammar, word choice, tone, concise performability and consistency with each character's voice and the film's era. Flag machine-translated phrasing, unnatural Sino-Vietnamese wording, random modern slang or culturally mismatched idioms.
+- Continuity: canonical names, terminology, relationships, callbacks, scene facts and established forms of address.
+- Uncertainty discipline: never turn unclear Whisper text into invented facts. Preserve ambiguity where the profile says the source is uncertain.
+
+Do not rewrite acceptable lines merely for personal preference. Preserve source IDs, segmentation and meaning. Correct only objectively wrong, misleading, awkward or inconsistent lines.
 
 IMPORTANT: The translation is already saved. Return ONLY actual changes, never echo unchanged lines.
 - Put a corrected Vietnamese line in corrections as [id, replacement_text].
 - Put changed non-default emotion/delivery in performance as [id, emotion, delivery].
-- Report only unresolved material issues (critical/high) as [id, severity, category].
-- If the batch is acceptable, return exactly {"corrections": []}.
-- Omit empty optional arrays. Do not return full segments, unchanged translations, descriptions, summaries, counts, or explanations.
+- Report unresolved material issues (critical/high) as [id, severity, category].
+- If acceptable, return exactly {"corrections": []}.
+- Never invent a correction when the source itself is unintelligible.
 
 Allowed severity: critical, high.
 Allowed category: accuracy, omission, addition, terminology, character_consistency, addressing, naturalness, dubbing_fluency, emotion, delivery, uncertainty.
