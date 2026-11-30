@@ -59,6 +59,9 @@ class ProjectPipelineService:
         source_language: str | None = None,
         gemini_api_key: str = "",
         gemini_model: str = "gemini-3.8-flash",
+        gemini_context_model: str | None = None,
+        gemini_translation_model: str | None = None,
+        gemini_max_attempts: int = 4,
         translation_batch_size: int = 30,
         voice_id: str = "",
         voice_speed: float = 1.0,
@@ -67,6 +70,9 @@ class ProjectPipelineService:
         cancel_event: threading.Event | None = None,
     ) -> dict[str, Path]:
         cancel_event = cancel_event or threading.Event()
+        context_model = (gemini_context_model or gemini_model).strip()
+        translation_model = (gemini_translation_model or gemini_model).strip()
+        gemini_max_attempts = max(1, int(gemini_max_attempts))
         destination = Path(output_dir).expanduser().resolve()
         destination.mkdir(parents=True, exist_ok=True)
 
@@ -159,10 +165,11 @@ class ProjectPipelineService:
         def run_stage(stage: str, action: Callable[[], Any], **details: Any) -> Any:
             self._check_cancel(cancel_event)
             manager.refresh()
+            stage_model = context_model if stage == "context" else translation_model
             if self._is_stage_completed(
                 manager,
                 stage,
-                gemini_model,
+                stage_model,
                 whisper_model,
                 source_language,
                 voice_id,
@@ -224,15 +231,16 @@ class ProjectPipelineService:
             "context",
             lambda: MovieContextService(
                 api_key=gemini_api_key,
-                model=gemini_model,
+                model=context_model,
                 progress_callback=stage_progress("context", 33, 17),
                 log_callback=self.log_callback,
+                max_attempts=gemini_max_attempts,
             ).run(
                 paths.transcript_json,
                 batch_segments=max(40, int(translation_batch_size) * 4),
                 cancel_event=cancel_event,
             ),
-            model=gemini_model,
+            model=context_model,
             batch_segments=max(40, int(translation_batch_size) * 4),
         )
 
@@ -241,16 +249,17 @@ class ProjectPipelineService:
             "translation",
             lambda: FilmTranslationService(
                 api_key=gemini_api_key,
-                model=gemini_model,
+                model=translation_model,
                 progress_callback=stage_progress("translation", 50, 25),
                 log_callback=self.log_callback,
+                max_attempts=gemini_max_attempts,
             ).run(
                 paths.transcript_json,
                 paths.context_json,
                 batch_size=translation_batch_size,
                 cancel_event=cancel_event,
             ),
-            model=gemini_model,
+            model=translation_model,
             batch_size=int(translation_batch_size),
         )
 
@@ -393,6 +402,7 @@ class ProjectPipelineService:
                 )
                 return (
                     context.get("is_complete") is True
+                    and context.get("localization_profile_version") == 2
                     and context.get("transcript_fingerprint")
                     == sha256_file(manager.paths.transcript_json)
                     and processed_segments == total_segments
