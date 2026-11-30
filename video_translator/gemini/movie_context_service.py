@@ -475,10 +475,11 @@ class MovieContextService:
         old["scene_notes"] = cls._unique_items(
             list(old.get("scene_notes", [])) + list(new.get("scene_notes", []))
         )
-        old["translation_traps"] = cls._merge_objects(
-            old.get("translation_traps", []),
-            new.get("translation_traps", []),
-            ("source_expression", "meaning_in_scene"),
+        # The same phrase can carry different meanings in different scenes.
+        # Keep each evidence-backed sense instead of merging solely by source wording.
+        old["translation_traps"] = cls._unique_items(
+            list(old.get("translation_traps", []))
+            + list(new.get("translation_traps", []))
         )
         old["uncertainties"] = cls._unique_items(
             list(old.get("uncertainties", [])) + list(new.get("uncertainties", []))
