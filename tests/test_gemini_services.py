@@ -510,9 +510,9 @@ class GeminiServiceTests(unittest.TestCase):
 
             def generate_json(self, prompt: str, system_instruction: str, cancel_event=None, debug_path=None, max_output_tokens=None):
                 self.calls += 1
-                if "TRANSCRIPT CHAPTER:\n" not in prompt:
+                if "TRANSCRIPT CHAPTER (segment IDs, timestamps, speaker IDs and recognized words):\n" not in prompt:
                     return {}
-                raw = prompt.split("TRANSCRIPT CHAPTER:\n", 1)[1].split(
+                raw = prompt.split("TRANSCRIPT CHAPTER (segment IDs, timestamps, speaker IDs and recognized words):\n", 1)[1].split(
                     "\n\nKNOWN PROFILE", 1
                 )[0]
                 payload = json.loads(raw)
@@ -579,9 +579,9 @@ class GeminiServiceTests(unittest.TestCase):
 
             def generate_json(self, prompt: str, system_instruction: str, cancel_event=None, debug_path=None, max_output_tokens=None):
                 self.calls += 1
-                if "TRANSCRIPT CHAPTER:\n" not in prompt:
+                if "TRANSCRIPT CHAPTER (segment IDs, timestamps, speaker IDs and recognized words):\n" not in prompt:
                     return {}
-                raw = prompt.split("TRANSCRIPT CHAPTER:\n", 1)[1].split(
+                raw = prompt.split("TRANSCRIPT CHAPTER (segment IDs, timestamps, speaker IDs and recognized words):\n", 1)[1].split(
                     "\n\nKNOWN PROFILE", 1
                 )[0]
                 payload = json.loads(raw)
