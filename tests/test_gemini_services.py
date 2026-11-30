@@ -156,6 +156,28 @@ class GeminiServiceTests(unittest.TestCase):
         )
         return transcript_path
 
+    def test_context_merge_keeps_distinct_scene_senses_for_same_expression(self) -> None:
+        merged = MovieContextService._merge_profiles(
+            {
+                "translation_traps": [
+                    {
+                        "source_expression": "break a leg",
+                        "meaning_in_scene": "Wish someone good luck",
+                    }
+                ]
+            },
+            {
+                "translation_traps": [
+                    {
+                        "source_expression": "break a leg",
+                        "meaning_in_scene": "A literal injury warning",
+                    }
+                ]
+            },
+        )
+
+        self.assertEqual(len(merged["translation_traps"]), 2)
+
     def test_context_profile_is_saved_and_reused(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
