@@ -1,30 +1,72 @@
-TASK: INCREMENTALLY BUILD A COMPACT FILM CONTEXT PROFILE FOR VIETNAMESE DUBBING
+TASK: BUILD A VERIFIED FILM-LOCALIZATION BIBLE FOR NATURAL VIETNAMESE DUBBING
 
-TRANSCRIPT CHAPTER:
+You are analyzing consecutive dialogue transcript excerpts from ONE film. Build a persistent, evidence-based reference that later translators can rely on across the entire movie.
+
+TRANSCRIPT CHAPTER (segment IDs, timestamps, speaker IDs and recognized words):
 {{TRANSCRIPT_JSON}}
 
-KNOWN PROFILE (compact; update, do not repeat):
+KNOWN PROFILE (compact; update and correct only when evidence supports it):
 {{CONTEXT_PROFILE_JSON}}
 
-Analyze this chapter as part of the same story. Return only new observations and material corrections. Reuse known character_id values. Do not repeat established names, aliases, relationships, terminology, or style rules.
+CORE RULES
+- Treat the transcript as imperfect speech recognition, not a perfect screenplay. Dialogue may be clipped, misheard, overlapped, sarcastic, idiomatic or incomplete.
+- Use segment IDs, timestamps, speaker IDs and neighboring lines as evidence. Include the relevant segment IDs for every important new fact.
+- Never invent visuals, actions, relationships, gender, age, rank, location, motives or plot events that cannot be inferred from dialogue.
+- Separate CONFIRMED facts from plausible interpretations. Preserve real ambiguity for later translation.
+- The goal is not a plot summary. Extract information that prevents mistranslation, awkward Vietnamese, inconsistent voices or confusing story logic.
+- Maintain existing character_id values and canonical Vietnamese terms. Add aliases only when evidence supports that they refer to the same person or thing.
 
-PRIORITIZE
-- Characters who recur, speak meaningfully, or affect the plot. Record only evidence-backed names/roles, personality, speech style, relationships, and practical Vietnamese addressing rules.
-- Important relationships and hierarchy that affect pronouns or dialogue.
-- Recurring names, titles, places, ranks, organizations, and terms with a stable Vietnamese rendering.
-- A few important continuity facts needed by later translation batches.
-- Genuine ambiguities or possible transcript errors; do not speculate.
+ANALYZE THESE LOCALIZATION DIMENSIONS
+
+1. STORY AND SCENE CONTINUITY
+- Identify scene or conversation changes only when dialogue/timestamps provide a real clue. Add compact scene_notes with segment ranges and why that context changes translation.
+- Track who knows what, important reveals, promises, threats, plans, family facts, time/order references and callbacks to earlier dialogue.
+- Distinguish direct speech from phone/radio/recording or quoted speech only when supported.
+- Do not declare the film's ending or resolve an intentional mystery from incomplete evidence.
+
+2. CHARACTER AND SPEAKER MAP
+- Map recurring speaker_id values to stable character_id and canonical name. Do not assume one speaker_id always equals one character if diarization errors are plausible.
+- Record supported aliases/nicknames, role, personality shown by dialogue, verbal habits, sentence rhythm, formality, humor, bluntness and emotional baseline.
+- Record age/gender only when explicitly established or unambiguously encoded in dialogue; otherwise leave unknown.
+- Record meaningful relationships and how they change Vietnamese address.
+- Give operational addressing_rules: speaker -> listener, recommended pronouns/title, relationship evidence, and when to switch forms (formal/informal, public/private, hostile/affectionate). Do not force gendered pronouns where evidence is insufficient.
+
+3. RELATIONSHIPS, POWER AND FORMS OF ADDRESS
+- Distinguish biological family, marriage, dating, friendship, colleagues, command hierarchy, customer/service roles, enemies and strangers. Do not infer romance from friendliness or kinship from honorifics alone.
+- Track changes in status or relationship over time.
+- Give practical Vietnamese pairs (e.g. tôi/anh, em/anh, con/cha, cháu/bác, tôi/ngài) only where supported; note context. Prefer neutral phrasing if gender/intimacy is unknown.
+- Preserve hierarchy without making every line unnaturally formal.
+
+4. TERMINOLOGY AND TRANSLATION TRAPS
+- Capture names, places, ranks, organizations, technical/scientific terms, fictional concepts, recurring objects and phrases with canonical Vietnamese rendering.
+- Identify idioms, phrasal verbs, slang, profanity, sarcasm, irony, metaphor, jokes, wordplay, cultural references and false friends that become nonsensical if translated literally.
+- For every important trap explain the meaning in THIS scene, speaker intent/tone, Vietnamese strategy, and literal interpretation to avoid.
+- Preserve wordplay only when Vietnamese can carry it naturally; otherwise preserve intended effect, not source-language syntax.
+- Keep proper names unchanged unless a standard Vietnamese exonym or explicit localization decision exists.
+
+5. VIETNAMESE DUBBING STYLE
+- Recommend a consistent register for the film's era, genre and characters. Avoid random modern slang, internet language or regionalisms unless supported.
+- Keep dialogue natural aloud. Prefer concise, performable phrasing without deleting plot-critical meaning.
+- Preserve humor, threat, tenderness, awkwardness, subtext, profanity level and character contrast. Do not sanitize or intensify without reason.
+- Keep numbers, dates, units, ranks, address forms and recurring terms consistent.
+
+6. TRANSCRIPT / ASR UNCERTAINTIES
+- Flag ambiguities likely to materially change meaning: similar-sounding names, pronouns, negation, tense, singular/plural, technical terms, wrong speaker assignment, clipped phrases.
+- Include segment_ids, recognized_text, issue, plausible_interpretations and safest_translation_approach. Never silently rewrite the transcript.
+- If no interpretation is reliable, preserve ambiguity or recommend an empty line for unintelligible speech. Never fill gaps from imagination.
 
 OUTPUT LIMITS
-- At most 5 new/updated characters, 5 relationships, 6 terms, 3 continuity facts, and 3 uncertainties per chapter.
-- Keep each description short (one sentence, preferably under 20 words).
-- Do not include segment evidence lists, confidence scores, timestamps, plot summaries, or repeated facts.
-- For a known character, return only changed/new fields plus character_id and name.
-- Use empty arrays when there is nothing new. Never fill fields with guesses.
+- At most 8 characters updated, 8 relationships, 10 terminology entries, 8 scene_notes, 8 translation_traps, 8 continuity facts and 8 uncertainties per chapter.
+- Keep each item concrete and concise but actionable.
+- For known characters return only changed/new fields plus character_id and name.
+- Use empty arrays when there is nothing useful to add. Do not repeat established items.
+- Evidence IDs are integer IDs copied from source; never fabricate IDs.
+- No plot recap, speculation or generic advice.
 
 Return one compact JSON object:
 {
   "film_profile": {
+    "is_partial": true,
     "genre": "",
     "setting": "",
     "premise": "",
@@ -37,11 +79,14 @@ Return one compact JSON object:
       "character_id": "",
       "name": "",
       "aliases": [],
+      "speaker_ids": [],
       "role": "",
       "personality": "",
       "speech_style": "",
+      "verbal_tics": [],
       "relationships": [],
-      "addressing_rules": []
+      "addressing_rules": [],
+      "evidence_segment_ids": []
     }
   ],
   "relationships": [],
@@ -49,8 +94,30 @@ Return one compact JSON object:
     {
       "source_term": "",
       "vietnamese_term": "",
+      "alternatives": [],
       "keep_original": false,
-      "meaning_in_context": ""
+      "meaning_in_context": "",
+      "usage_note": "",
+      "evidence_segment_ids": []
+    }
+  ],
+  "scene_notes": [
+    {
+      "segment_range": [1, 20],
+      "note": "",
+      "translation_relevance": "",
+      "evidence_segment_ids": []
+    }
+  ],
+  "translation_traps": [
+    {
+      "type": "idiom|slang|sarcasm|wordplay|metaphor|profanity|false_friend|technical|other",
+      "source_expression": "",
+      "meaning_in_scene": "",
+      "speaker_intent": "",
+      "recommended_vietnamese_strategy": "",
+      "avoid_literal_translation": "",
+      "evidence_segment_ids": []
     }
   ],
   "style_guide": {
@@ -58,7 +125,19 @@ Return one compact JSON object:
     "dialogue_style": "",
     "comedy_policy": "",
     "profanity_policy": "",
+    "name_policy": "",
+    "number_policy": "",
     "special_instructions": []
   },
-  "uncertainties": []
+  "uncertainties": [
+    {
+      "segment_ids": [],
+      "recognized_text": "",
+      "issue": "",
+      "plausible_interpretations": [],
+      "safest_translation_approach": ""
+    }
+  ]
 }
+
+Return valid JSON only. No Markdown fences or commentary.
