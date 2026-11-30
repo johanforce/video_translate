@@ -325,7 +325,7 @@ class GeminiJsonClient:
                         return True
         message = str(exc).lower()
         return (
-            bool(re.search(r"(^|\\D)429($|\\D)", message))
+            bool(re.search(r"(^|\D)429($|\D)", message))
             or "resource_exhausted" in message
             or "too many requests" in message
         )
