@@ -14,7 +14,12 @@ from video_translator.gemini.prompt_loader import load_prompt
 
 
 class FakeContextClient:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_attempts: int = 4,
+    ) -> None:
         self.calls = 0
 
     def generate_json(self, prompt: str, system_instruction: str, cancel_event=None, debug_path=None, max_output_tokens=None):
@@ -57,7 +62,12 @@ class FakeContextClient:
 
 
 class FakeTranslationClient:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_attempts: int = 4,
+    ) -> None:
         self.calls = 0
 
     def generate_json(self, prompt: str, system_instruction: str, cancel_event=None, max_output_tokens=None, debug_path=None, expected_root_key=None):
@@ -97,7 +107,12 @@ class FakeTranslationClient:
 
 
 class FakeRecoverableTranslationClient:
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_attempts: int = 4,
+    ) -> None:
         self.translation_calls = 0
         self.qc_calls = 0
         self.fail_qc_once = True
@@ -504,7 +519,12 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_context_splits_chapter_automatically_after_max_tokens(self) -> None:
         class AutoSplitContextClient:
-            def __init__(self, api_key: str, model: str) -> None:
+            def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_attempts: int = 4,
+    ) -> None:
                 self.calls = 0
                 self.analyzed_ranges = []
 
@@ -573,7 +593,12 @@ class GeminiServiceTests(unittest.TestCase):
 
     def test_context_smaller_chapters_resume_from_existing_processed_count(self) -> None:
         class RecordingContextClient:
-            def __init__(self, api_key: str, model: str) -> None:
+            def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_attempts: int = 4,
+    ) -> None:
                 self.calls = 0
                 self.analyzed_ranges = []
 
