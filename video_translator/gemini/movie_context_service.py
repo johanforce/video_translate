@@ -113,9 +113,12 @@ class MovieContextService:
         else:
             state = self._new_state(fingerprint)
 
-        saved_profile_version = int(
-            state.get("localization_profile_version", 0) or 0
-        )
+        try:
+            saved_profile_version = int(
+                state.get("localization_profile_version", 0) or 0
+            )
+        except (TypeError, ValueError):
+            saved_profile_version = 0
         if saved_profile_version != self.LOCALIZATION_PROFILE_VERSION:
             self._log(
                 "Context Profile cũ chưa có bộ quy tắc localization mới; "
