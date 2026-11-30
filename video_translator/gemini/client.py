@@ -17,16 +17,26 @@ class GeminiOutputLimitError(GeminiClientError):
     """Raised when Gemini truncates a response because it reached MAX_TOKENS."""
 
 
+class GeminiRateLimitError(GeminiClientError):
+    """Raised for HTTP 429 / RESOURCE_EXHAUSTED so batch mode can rotate keys immediately."""
+
+
 class GeminiJsonClient:
     """Small provider wrapper that requests JSON and retries transient failures."""
 
-    def __init__(self, api_key: str, model: str = "gemini-3.6-flash") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-3.6-flash",
+        max_attempts: int = 4,
+    ) -> None:
         key = (api_key or "").strip()
         if not key:
             raise GeminiClientError(
                 "Thiếu Gemini API key. Nhập key trong ứng dụng hoặc đặt GEMINI_API_KEY trong .env."
             )
         self.model = (model or "gemini-3.6-flash").strip()
+        self.max_attempts = max(1, int(max_attempts))
         try:
             from google import genai
             from google.genai import types
@@ -43,12 +53,20 @@ class GeminiJsonClient:
         prompt: str,
         system_instruction: str,
         cancel_event: threading.Event | None = None,
-        max_attempts: int = 4,
+        max_attempts: int | None = None,
         debug_path: Path | None = None,
         max_output_tokens: int = 8192,
         expected_root_key: str | None = None,
     ) -> dict[str, Any]:
         cancel_event = cancel_event or threading.Event()
+        max_attempts = max(
+            1,
+            int(
+                max_attempts
+                if max_attempts is not None
+                else getattr(self, "max_attempts", 4)
+            ),
+        )
         config = self._types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",
@@ -134,6 +152,10 @@ class GeminiJsonClient:
                             config=repair_config,
                         )
                     except Exception as repair_exc:
+                        if self._is_rate_limited(repair_exc):
+                            raise GeminiRateLimitError(
+                                self._friendly_error(repair_exc)
+                            ) from repair_exc
                         raise GeminiClientError(
                             message
                             + " Tự sửa JSON không thành công: "
@@ -202,6 +224,10 @@ class GeminiJsonClient:
                             pass
                     return repaired_value
             except Exception as exc:
+                if isinstance(exc, GeminiRateLimitError):
+                    raise
+                if self._is_rate_limited(exc):
+                    raise GeminiRateLimitError(self._friendly_error(exc)) from exc
                 last_error = exc
                 if not self._is_retryable(exc) or attempt >= max_attempts:
                     if isinstance(exc, GeminiClientError):
@@ -283,6 +309,26 @@ class GeminiJsonClient:
         except OSError as exc:
             return f"Không lưu được phản hồi gốc ({path}): {exc}"
         return f"Phản hồi Gemini gốc đã lưu: {path}"
+
+    @staticmethod
+    def _is_rate_limited(exc: Exception) -> bool:
+        """Detect quota/rate-limit responses across Google Gen AI SDK versions."""
+        candidates = [exc, getattr(exc, "response", None)]
+        for candidate in candidates:
+            if candidate is None:
+                continue
+            for attribute in ("code", "status_code", "status"):
+                value = getattr(candidate, attribute, None)
+                if value is not None:
+                    normalized = str(value).upper()
+                    if normalized == "429" or "RESOURCE_EXHAUSTED" in normalized:
+                        return True
+        message = str(exc).lower()
+        return (
+            bool(re.search(r"(^|\\D)429($|\\D)", message))
+            or "resource_exhausted" in message
+            or "too many requests" in message
+        )
 
     @staticmethod
     def _is_retryable(exc: Exception) -> bool:
