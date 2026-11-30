@@ -350,11 +350,38 @@ class MainWindow(QMainWindow):
         )
         layout.addWidget(self.batch_voice_combo)
 
+        batch_settings = QFormLayout()
+        self.batch_whisper_combo = QComboBox()
+        for label, value in (
+            ("Tiny — nhanh", "tiny"),
+            ("Base — nhẹ", "base"),
+            ("Small — khuyến nghị", "small"),
+            ("Medium — chính xác hơn", "medium"),
+            ("Large-v3 — nặng", "large-v3"),
+        ):
+            self.batch_whisper_combo.addItem(label, value)
+        self.batch_whisper_combo.setCurrentIndex(2)
+        batch_settings.addRow("Mô hình Whisper", self.batch_whisper_combo)
+
+        self.batch_translation_batch_spin = QSpinBox()
+        self.batch_translation_batch_spin.setRange(5, 100)
+        self.batch_translation_batch_spin.setValue(30)
+        batch_settings.addRow("Segment mỗi batch dịch", self.batch_translation_batch_spin)
+
+        context_model_label = QLabel("Gemini 3.8 Flash — cố định, không tự hạ model")
+        context_model_label.setStyleSheet("color: #D1D5DB;")
+        batch_settings.addRow("AI phân tích context phim", context_model_label)
+
+        narration_model_label = QLabel("Gemini 3.5 Flash-Lite — cố định")
+        narration_model_label.setStyleSheet("color: #D1D5DB;")
+        batch_settings.addRow("AI dịch / lời thuyết minh", narration_model_label)
+        layout.addLayout(batch_settings)
+
         retry_hint = QLabel(
-            "Chính sách tự động: mỗi lần lỗi chờ 10 giây rồi thử lại; sau 5 lần lỗi "
-            "liên tiếp với một key sẽ chuyển sang key kế tiếp. Hết key thì dừng toàn bộ "
-            "hàng đợi. Project được lưu checkpoint, nên lần retry không làm lại các bước "
-            "đã hoàn tất. Key chỉ giữ trong RAM và không được ghi vào project/log."
+            "HTTP 429: chuyển ngay sang API key tiếp theo. Lỗi Gemini khác: retry 3 lần, "
+            "mỗi lần chờ 10 giây; nếu vẫn lỗi thì chuyển key. Hết key thì dừng toàn bộ "
+            "hàng đợi. Project lưu checkpoint nên retry chỉ chạy lại step chưa hoàn tất. "
+            "API key chỉ giữ trong RAM và không ghi vào project/log."
         )
         retry_hint.setWordWrap(True)
         retry_hint.setStyleSheet("color: #9CA3AF;")
@@ -1039,9 +1066,11 @@ class MainWindow(QMainWindow):
             "Xác nhận chạy hàng loạt",
             f"Sẽ xử lý {len(normalized_urls)} video theo thứ tự bằng "
             f"{len(api_keys)} Gemini API key.\n\n"
-            "Ưu tiên Gemini 3.8 Flash; sau 5 lần lỗi/key sẽ đổi key, hết key sẽ tự hạ model 3.6 → 3.5 Flash-Lite. "
-            "Nếu hết key, toàn bộ hàng đợi sẽ dừng.\n\n"
-            "API key chỉ được giữ trong bộ nhớ của phiên chạy. Bắt đầu?",
+            "Whisper: mô hình bạn chọn. Context: Gemini 3.8 Flash. "
+            "Dịch/lời thuyết minh: Gemini 3.5 Flash-Lite. Batch dịch: "
+            f"{self.batch_translation_batch_spin.value()} segment.\n\n"
+            "HTTP 429 đổi key ngay; lỗi Gemini khác retry 3 lần, cách nhau 10 giây "
+            "rồi đổi key. Hết key thì dừng. Bắt đầu?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -1054,10 +1083,9 @@ class MainWindow(QMainWindow):
             urls=normalized_urls,
             api_keys=api_keys,
             output_dir=Path(output_text).expanduser(),
-            whisper_model=str(self.model_combo.currentData()),
+            whisper_model=str(self.batch_whisper_combo.currentData()),
             source_language=source_language,
-            gemini_model=str(self.gemini_model_combo.currentData()),
-            translation_batch_size=self.translation_batch_spin.value(),
+            translation_batch_size=self.batch_translation_batch_spin.value(),
             voice_id=voice_id,
             voice_speed=float(self.voice_speed_spin.value()),
             subtitle_mode=str(self.subtitle_mode_combo.currentData()),
@@ -1480,6 +1508,8 @@ class MainWindow(QMainWindow):
             self.batch_keys_input,
             self.batch_start_button,
             self.batch_voice_combo,
+            self.batch_whisper_combo,
+            self.batch_translation_batch_spin,
             self.output_input,
             self.output_browse_button,
             self.video_input,
