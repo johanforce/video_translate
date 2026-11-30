@@ -312,6 +312,7 @@ class GeminiServiceTests(unittest.TestCase):
                 json.dumps(
                     {
                         "schema_version": 1,
+                        "localization_profile_version": 2,
                         "transcript_fingerprint": sha256_file(transcript_path),
                         "config_signature": legacy_signature,
                         "model": old_model,
@@ -357,6 +358,60 @@ class GeminiServiceTests(unittest.TestCase):
                 "Fact from chapter 1",
             )
             self.assertEqual(completed["model"], "gemini-3.8-flash")
+
+    def test_legacy_context_profile_is_reanalysed_with_localization_bible(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            transcript_path = root / "legacy.transcript.json"
+            transcript_path.write_text(
+                json.dumps({
+                    "is_complete": True,
+                    "segments": [
+                        {"id": 1, "start": 0.0, "end": 1.0, "text": "Don't push it."},
+                        {"id": 2, "start": 1.0, "end": 2.0, "text": "You know what I mean?"},
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            paths = MovieProjectPaths.from_transcript(transcript_path)
+            fingerprint = sha256_file(transcript_path)
+            paths.context_json.write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "localization_profile_version": 1,
+                    "transcript_fingerprint": fingerprint,
+                    "processed_segments": 2,
+                    "total_segments": 2,
+                    "is_complete": True,
+                    "profile": {
+                        "film_profile": {
+                            "is_partial": False,
+                            "genre": "STALE PROFILE",
+                        },
+                        "characters": [],
+                        "relationships": [],
+                        "terminology": [],
+                        "style_guide": {},
+                        "uncertainties": [],
+                    },
+                }),
+                encoding="utf-8",
+            )
+            fake_client = FakeContextClient("test", "gemini-3.8-flash")
+            with patch(
+                "video_translator.gemini.movie_context_service.GeminiJsonClient",
+                return_value=fake_client,
+            ):
+                MovieContextService("test", "gemini-3.8-flash").run(
+                    transcript_path,
+                    batch_segments=40,
+                )
+
+            rebuilt = json.loads(paths.context_json.read_text(encoding="utf-8"))
+            self.assertEqual(fake_client.calls, 1)
+            self.assertEqual(rebuilt["localization_profile_version"], 2)
+            self.assertNotEqual(rebuilt["profile"]["film_profile"]["genre"], "STALE PROFILE")
+            self.assertTrue(rebuilt["is_complete"])
 
     def test_translation_model_switch_preserves_completed_batches(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -558,6 +613,7 @@ class GeminiServiceTests(unittest.TestCase):
             paths.context_json.write_text(
                 json.dumps({
                     "schema_version": 1,
+                    "localization_profile_version": 2,
                     "transcript_fingerprint": sha256_file(transcript_path),
                     "config_signature": legacy_signature,
                     "model": old_model,
