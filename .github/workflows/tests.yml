@@ -2,9 +2,9 @@ name: Python checks
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "feature/**"]
   pull_request:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "feature/**"]
 
 jobs:
   unit-tests:
