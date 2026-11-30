@@ -40,11 +40,15 @@ _PROFILE_DEFAULTS: dict[str, Any] = {
     "characters": [],
     "relationships": [],
     "terminology": [],
+    "scene_notes": [],
+    "translation_traps": [],
     "style_guide": {
         "pronoun_policy": "",
         "dialogue_style": "",
         "comedy_policy": "",
         "profanity_policy": "",
+        "name_policy": "",
+        "number_policy": "",
         "special_instructions": [],
     },
     "uncertainties": [],
@@ -57,11 +61,12 @@ class MovieContextService:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-3.6-flash",
+        model: str = "gemini-3.8-flash",
         progress_callback: ProgressCallback | None = None,
         log_callback: LogCallback | None = None,
+        max_attempts: int = 4,
     ) -> None:
-        self.client = GeminiJsonClient(api_key, model)
+        self.client = GeminiJsonClient(api_key, model, max_attempts=max_attempts)
         self.progress_callback = progress_callback
         self.log_callback = log_callback
         self.model = model
@@ -418,7 +423,7 @@ class MovieContextService:
     @staticmethod
     def _prompt_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Exclude verbose word timings; Gemini needs dialogue-level context only."""
-        fields = ("id", "text", "speaker_id")
+        fields = ("id", "start", "end", "text", "speaker_id")
         return [
             {key: item[key] for key in fields if key in item}
             for item in segments
@@ -449,6 +454,14 @@ class MovieContextService:
         )
         old["terminology"] = cls._merge_objects(
             old.get("terminology", []), new.get("terminology", []), ("source_term",)
+        )
+        old["scene_notes"] = cls._unique_items(
+            list(old.get("scene_notes", [])) + list(new.get("scene_notes", []))
+        )
+        old["translation_traps"] = cls._merge_objects(
+            old.get("translation_traps", []),
+            new.get("translation_traps", []),
+            ("source_expression", "meaning_in_scene"),
         )
         old["uncertainties"] = cls._unique_items(
             list(old.get("uncertainties", [])) + list(new.get("uncertainties", []))
