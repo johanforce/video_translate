@@ -7,11 +7,38 @@ from video_translator.gemini.client import (
     GeminiClientError,
     GeminiJsonClient,
     GeminiOutputLimitError,
+    GeminiRateLimitError,
 )
 from video_translator.gemini.prompt_loader import render_prompt
 
 
 class GeminiClientTests(unittest.TestCase):
+    def test_http_429_raises_rate_limit_error_without_retrying(self) -> None:
+        class Http429Error(Exception):
+            status_code = 429
+
+        class FakeModels:
+            def __init__(self):
+                self.calls = 0
+
+            def generate_content(self, **kwargs):
+                self.calls += 1
+                raise Http429Error("quota exceeded")
+
+        client = GeminiJsonClient.__new__(GeminiJsonClient)
+        client.model = "test-model"
+        client.max_attempts = 4
+        client._types = SimpleNamespace(
+            GenerateContentConfig=lambda **kwargs: kwargs
+        )
+        models = FakeModels()
+        client._client = SimpleNamespace(models=models)
+
+        with self.assertRaises(GeminiRateLimitError):
+            client.generate_json("prompt", "system")
+
+        self.assertEqual(models.calls, 1)
+
     def test_parse_plain_json(self) -> None:
         self.assertEqual(GeminiJsonClient._parse_json('{"segments": []}'), {"segments": []})
 
