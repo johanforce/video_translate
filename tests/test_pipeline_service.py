@@ -40,6 +40,7 @@ class PipelineStageCacheTests(unittest.TestCase):
         )
         context = {
             "is_complete": True,
+            "localization_profile_version": 2,
             "transcript_fingerprint": sha256_file(transcript_path),
             "config_signature": context_signature,
             "model": "gemini-test",
