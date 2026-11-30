@@ -43,6 +43,7 @@ class FullPipelineCacheTests(unittest.TestCase):
             paths.context_json.write_text(
                 json.dumps({
                     "is_complete": True,
+                    "localization_profile_version": 2,
                     "transcript_fingerprint": sha256_file(transcript),
                     "config_signature": context_signature,
                     "model": "gemini-test",
